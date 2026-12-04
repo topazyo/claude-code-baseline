@@ -1123,6 +1123,23 @@ run_out "npm install -> 2" guardrails/command-guard.sh 2 <<< "$(bash_payload 'np
 err_has "an install refusal gives the reason" "package installation (unvetted dependency, supply-chain risk)"
 err_lacks "an install refusal promises no approval" "approval"
 
+setcfg "c['modules']['securityDefaults']['enabled']=True"
+rm -f "$RULES"
+run_out "no rules file -> 2" modules/security-defaults.sh 2 <<< "$(write_payload "$WT/docker-compose.yml")"
+err_has "a missing rules file is a human's to create" "A human must create the rules file"
+printf '{ not json\n' > "$RULES"
+run_out "bad rules file -> 2" modules/security-defaults.sh 2 <<< "$(write_payload "$WT/docker-compose.yml")"
+err_has "a bad rules file is a human's to fix" "A human must fix it"
+valid_rules
+run_out "unreadable infra file -> 2" modules/security-defaults.sh 2 <<< "$(write_payload "$WT/gone/docker-compose.yml")"
+err_has "excluding a file is a human's call" "or have a human exclude them"
+rm -f "$RULES"; resetcfg
+cp -r "$H" "$TMP/h3"; rm -f "$TMP/h3/modules/fix-tags.sh"
+H0="$H"; H="$TMP/h3"
+run_out "a missing module -> 2" dispatcher/post-write.sh 2 <<< "$(write_payload "$WT/notes.txt")"
+H="$H0"; rm -rf "$TMP/h3"
+err_has "failClosed is a human's to change" "only a human may set failClosed:false"
+
 echo "== a managed deployment takes posture and code-running switches from managed.config.json (H2) =="
 # A copy of the SOURCE hook tree outside any install (no INSTALL_SCOPE marker) is what
 # managed settings run from <BASELINE_PREFIX>. Same project, same repo config: the

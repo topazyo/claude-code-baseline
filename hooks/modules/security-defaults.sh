@@ -63,7 +63,7 @@ if [[ ! -f "$RULES" ]]; then
   {
     echo "[security-defaults] CONTROL COULD NOT RUN — rules file not found: $RULES"
     echo "   securityDefaults is enabled but its rulesFile is missing; infra files were NOT verified."
-    echo "   Create the rules file, disable modules.securityDefaults, or set failClosed:false to warn only."
+    echo "   A human must create the rules file, disable modules.securityDefaults, or set failClosed:false to warn only."
   } >&2
   bcl_failclosed_exit; exit $?
 fi
@@ -169,7 +169,7 @@ if [[ -n "$ERROR_MSG" ]]; then
   {
     echo "[security-defaults] CONTROL COULD NOT RUN — $ERROR_MSG"
     echo "   The rules file is unreadable/invalid JSON; infra files were NOT verified."
-    echo "   Fix it (regex backslashes must be doubled in JSON), or set failClosed:false to warn only."
+    echo "   A human must fix it (regex backslashes must be doubled in JSON) or set failClosed:false to warn only."
   } >&2
   bcl_failclosed_exit; exit $?
 fi
@@ -208,8 +208,8 @@ fi
 if [[ -n "$UNREADABLE" ]]; then
   {
     echo "[security-defaults] CONTROL COULD NOT RUN — in-scope infra file(s) could not be read (listed above);"
-    echo "   those files were NOT verified. Fix their permissions/encoding, exclude them via skipPathPattern,"
-    echo "   or set failClosed:false to warn only."
+    echo "   those files were NOT verified. Fix their permissions/encoding, or have a human exclude them"
+    echo "   via skipPathPattern or set failClosed:false to warn only."
   } >&2
   bcl_failclosed_exit; exit $?
 fi

@@ -211,7 +211,7 @@ run_gate() {
   if reason="$(bcl_child_unusable "$hook")"; then
     bcl_say "[baseline] CONTROL COULD NOT RUN — $label hook $reason" \
       "   The $label gate did NOT run for this edit; the baseline hook tree is incomplete." \
-      "   Re-run install.sh to restore it, or set failClosed:false to downgrade this to a warning."
+      "   Re-run install.sh to restore it; only a human may set failClosed:false to downgrade this to a warning."
     _fc_exit; return $?
   fi
   bcl_clamp_budget "$cap" "$DISPATCH_END" "$SECONDS"; secs=$_BCL_BUDGET
