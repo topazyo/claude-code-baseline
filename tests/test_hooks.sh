@@ -1102,7 +1102,7 @@ in_scope     "an absolute entry"                        "$WT/src/in-scope.py"
 printf 'deploy/etc/hosts\n' > "$SF"
 not_in_scope "a path that is only part of an entry"     "/etc/hosts"
 printf 'src/in-scope.py\n\n' > "$SF"
-not_in_scope "./ against a blank line"                  "./"
+not_in_scope "the repo root against a blank line"       "$WT/"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     # What Claude Code sends on Windows: backslashes, doubled in JSON.
@@ -1132,7 +1132,7 @@ run_out "bad rules file -> 2" modules/security-defaults.sh 2 <<< "$(write_payloa
 err_has "a bad rules file is a human's to fix" "A human must fix it"
 valid_rules
 run_out "unreadable infra file -> 2" modules/security-defaults.sh 2 <<< "$(write_payload "$WT/gone/docker-compose.yml")"
-err_has "excluding a file is a human's call" "or have a human exclude them"
+err_has "excluding a file is a human's call" "Only a human may exclude them"
 rm -f "$RULES"; resetcfg
 cp -r "$H" "$TMP/h3"; rm -f "$TMP/h3/modules/fix-tags.sh"
 H0="$H"; H="$TMP/h3"
@@ -1152,7 +1152,10 @@ ft_lines() { printf 'a = 0\n' > "$TMP/ft/t.py"; for (( i = 1; i <= $1; i++ )); d
 ft_lines 7
 run_out "fix-tags, 7 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
 err_has "fix-tags counts the lines it leaves out" "(2 more untagged lines omitted)"
-err_has "fix-tags states its exemptions" "blank, comment-only and import lines are exempt"
+err_has "fix-tags states its exemptions" "and unindented imports."
+ft_lines 6
+run_out "fix-tags, 6 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
+err_has "fix-tags counts a single line left out" "(1 more untagged lines omitted)"
 ft_lines 5
 run_out "fix-tags, 5 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
 err_has "fix-tags shows all five" "+b5 = 5"

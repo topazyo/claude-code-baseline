@@ -208,7 +208,7 @@ fi
 if [[ -n "$UNREADABLE" ]]; then
   {
     echo "[security-defaults] CONTROL COULD NOT RUN — in-scope infra file(s) could not be read (listed above);"
-    echo "   those files were NOT verified. Fix their permissions/encoding, or have a human exclude them"
+    echo "   those files were NOT verified. Fix their permissions/encoding. Only a human may exclude them"
     echo "   via skipPathPattern or set failClosed:false to warn only."
   } >&2
   bcl_failclosed_exit; exit $?

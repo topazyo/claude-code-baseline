@@ -97,7 +97,7 @@ done
 if [[ $VIOLATIONS -gt 0 ]]; then
   echo "" >&2
   echo "❌ [fix-tags] $VIOLATIONS file(s) have untagged changes." >&2
-  echo "   Changed lines must carry a '$MARKER <id>' tag; blank, comment-only and import lines are exempt." >&2
+  echo "   Changed lines must carry a '$MARKER <id>' tag. Exempt: blank lines, lines starting with #, //, -- or a triple quote, and unindented imports." >&2
   bcl_violation_exit; exit $?
 fi
 
