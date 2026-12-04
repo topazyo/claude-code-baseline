@@ -1013,7 +1013,7 @@ sbx="$(mktemp -d)" && bash /path/to/claude-code-baseline/install.sh --target "$s
 | `recursive force-delete with targets piped from xargs` | מחיקה רקורסיבית בכוח שהיעדים שלה מגיעים מ-`xargs`, ולכן לא ידוע מה יימחק. |
 | `recursive delete via find (-delete / -exec rm) on a` | מחיקה רקורסיבית דרך `find` על תיקיית שורש, נוכחית או בית. |
 | `direct remote fetch with curl/wget is forbidden` | אסור להוריד ישירות משרת מרוחק עם `curl`/`wget` (מותר רק `http(s)://localhost`, `127.x.x.x` ו-`[::1]`). |
-| `package installation requires explicit approval` | התקנת חבילות (`npm install`, `pip install` וכו') דורשת אישור מפורש. |
+| `package installation (unvetted dependency, supply-chain risk)` | התקנת חבילות (`npm install`, `pip install` וכו') חסומה: תלות שלא נבדקה. |
 | `dangerous SQL (drop/truncate table)` | פקודת SQL מסוכנת: מחיקה או ריקון של טבלה. |
 | `potentially destructive SQL (delete from)` | פקודת SQL שעלולה להרוס נתונים: `delete from`. |
 | `shell reading its commands from a pipe (uninspectable)` | מעטפת שמקבלת פקודות מצינור (למשל `… \| sh`), כך שאי אפשר לבדוק מה ירוץ. |

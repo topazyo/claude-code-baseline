@@ -1117,6 +1117,12 @@ esac
 printf 'src/in-scope.py\n' > "$SF"
 resetcfg
 
+echo "== a hook's message says what Claude may do about it =="
+# These texts reach Claude on exit 2, so each names who may act.
+run_out "npm install -> 2" guardrails/command-guard.sh 2 <<< "$(bash_payload 'npm install left-pad')"
+err_has "an install refusal gives the reason" "package installation (unvetted dependency, supply-chain risk)"
+err_lacks "an install refusal promises no approval" "approval"
+
 echo "== a managed deployment takes posture and code-running switches from managed.config.json (H2) =="
 # A copy of the SOURCE hook tree outside any install (no INSTALL_SCOPE marker) is what
 # managed settings run from <BASELINE_PREFIX>. Same project, same repo config: the
