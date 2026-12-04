@@ -2357,24 +2357,24 @@ def _rules_at(toks, idx, saw_xargs, rest=None):
     elif cmd in ("npm", "pnpm"):
         sub, _rest = _subcommand(args, _NPM_VALUE_OPTS)
         if sub in (_NPM_INSTALL if cmd == "npm" else ("install", "i", "add")):
-            out.append("package installation requires explicit approval")
+            out.append("package installation (unvetted dependency, supply-chain risk)")
     elif cmd == "yarn":
         # Bare `yarn` installs the lockfile's dependencies, like `yarn install`.
         sub, rest = _subcommand(args, _NPM_VALUE_OPTS)
         if (sub in ("add", "install") or not args
                 or (sub == "global" and _subcommand(rest, _NPM_VALUE_OPTS)[0] == "add")):
-            out.append("package installation requires explicit approval")
+            out.append("package installation (unvetted dependency, supply-chain risk)")
     elif cmd == "uv":                                # uv pip install ...
         sub, rest = _subcommand(args, _PIP_VALUE_OPTS)
         if sub == "pip" and _subcommand(rest, _PIP_VALUE_OPTS)[0] == "install":
-            out.append("package installation requires explicit approval")
+            out.append("package installation (unvetted dependency, supply-chain risk)")
     elif _PIP_RE.match(cmd):
         if _subcommand(args, _PIP_VALUE_OPTS)[0] == "install":
-            out.append("package installation requires explicit approval")
+            out.append("package installation (unvetted dependency, supply-chain risk)")
     elif _PYTHON_RE.match(cmd):
         m_pip = ("-m" in args and "pip" in args) or any(a == "-mpip" for a in args)
         if m_pip and "install" in args:
-            out.append("package installation requires explicit approval")
+            out.append("package installation (unvetted dependency, supply-chain risk)")
 
     # SQL only when the command word is a known SQL client (so non-SQL tools that
     # use -c/-e like grep/sed/awk/perl are not blocked on a keyword substring).

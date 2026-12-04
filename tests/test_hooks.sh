@@ -1074,6 +1074,94 @@ for v in "False" "'false'"; do
 done
 resetcfg
 
+echo "== scope-guard compares the path Claude Code sends with the scope file =="
+# Claude Code sends an ABSOLUTE file_path; a scope file lists repo-relative paths, one per
+# line. The refusals check their reason too: exit 2 alone would also pass for a guard that
+# could not run.
+SF="$WT/.claude/active-issue-scope.txt"
+setcfg "c['modules']['scopeGuard']['enabled']=True"
+in_scope() { run_out "scope: $1 -> 0" modules/scope-guard.sh 0 <<< "$(write_payload "$2")"; }
+not_in_scope() {
+  run_out "scope: $1 -> 2" modules/scope-guard.sh 2 <<< "$(write_payload "$2")"
+  err_has "scope: $1 is refused for its scope" "NOT in declared scope"
+}
+printf 'ISSUE-7 title\nsrc/in-scope.py\n' > "$SF"
+in_scope     "a listed file, absolute path"             "$WT/src/in-scope.py"
+not_in_scope "the same name at the repo root"           "$WT/in-scope.py"
+not_in_scope "the same path under another folder"       "$WT/other/src/in-scope.py"
+not_in_scope "a longer name"                            "$WT/src/in-scope.py.bak"
+not_in_scope "the same relative path outside the repo"  "$UH/src/in-scope.py"
+# In JSON, \n is a newline: as a grep pattern, the line "/" alone matched any entry with a slash.
+not_in_scope "a path holding newlines"                  "$WT"'\n/\n/../../src/other.py'
+printf 'src/in-scope.py\r\n' > "$SF"
+in_scope     "a CRLF scope file"                        "$WT/src/in-scope.py"
+printf './src/in-scope.py' > "$SF"
+in_scope     "a ./ entry on a last line with no newline" "$WT/src/in-scope.py"
+printf '%s\n' "$WT/src/in-scope.py" > "$SF"
+in_scope     "an absolute entry"                        "$WT/src/in-scope.py"
+printf 'deploy/etc/hosts\n' > "$SF"
+not_in_scope "a path that is only part of an entry"     "/etc/hosts"
+printf 'src/in-scope.py\n\n' > "$SF"
+not_in_scope "the repo root against a blank line"       "$WT/"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    # What Claude Code sends on Windows: backslashes, doubled in JSON.
+    SW="$(cygpath -w "$WT")"
+    in_scope   "a backslash path (Windows)"             "${SW//\\/\\\\}"'\\src\\in-scope.py'
+    in_scope   "another drive-letter case (Windows)"    "$(printf '%s' "${WT%%:*}" | tr 'A-Z' 'a-z'):${WT#*:}/src/in-scope.py" ;;
+  Linux)
+    # Case and backslashes are part of a file's name here, so these are other files.
+    not_in_scope "another folder, same letters in capitals (Linux)" "$(printf '%s' "$WT" | tr 'a-z' 'A-Z')/src/in-scope.py"
+    not_in_scope "a file named with a backslash (Linux)" "$WT"'/src\\in-scope.py' ;;
+esac
+printf 'src/in-scope.py\n' > "$SF"
+resetcfg
+
+echo "== a hook's message says what Claude may do about it =="
+# These texts reach Claude on exit 2, so each names who may act.
+run_out "npm install -> 2" guardrails/command-guard.sh 2 <<< "$(bash_payload 'npm install left-pad')"
+err_has "an install refusal gives the reason" "package installation (unvetted dependency, supply-chain risk)"
+err_lacks "an install refusal promises no approval" "approval"
+
+setcfg "c['modules']['securityDefaults']['enabled']=True"
+rm -f "$RULES"
+run_out "no rules file -> 2" modules/security-defaults.sh 2 <<< "$(write_payload "$WT/docker-compose.yml")"
+err_has "a missing rules file is a human's to create" "A human must create the rules file"
+printf '{ not json\n' > "$RULES"
+run_out "bad rules file -> 2" modules/security-defaults.sh 2 <<< "$(write_payload "$WT/docker-compose.yml")"
+err_has "a bad rules file is a human's to fix" "A human must fix it"
+valid_rules
+run_out "unreadable infra file -> 2" modules/security-defaults.sh 2 <<< "$(write_payload "$WT/gone/docker-compose.yml")"
+err_has "excluding a file is a human's call" "Only a human may exclude them"
+rm -f "$RULES"; resetcfg
+cp -r "$H" "$TMP/h3"; rm -f "$TMP/h3/modules/fix-tags.sh"
+H0="$H"; H="$TMP/h3"
+run_out "a missing module -> 2" dispatcher/post-write.sh 2 <<< "$(write_payload "$WT/notes.txt")"
+H="$H0"; rm -rf "$TMP/h3"
+err_has "failClosed is a human's to change" "only a human may set failClosed:false"
+
+run_out "an agent file -> 2" modules/scope-guard.sh 2 <<< "$(def_payload Write "$WT/.claude/agents/helper.md" content "x")"
+err_has "a protected path is a human's to edit" "A human has to make this edit; report the change you wanted."
+
+# fix-tags reports on the whole working diff, so it gets a repo of its own.
+mkdir -p "$TMP/ft/.claude"
+"$PY" -c "import json,sys;c=json.load(open(sys.argv[1]));c['modules']['fixTags']['enabled']=True;json.dump(c,open(sys.argv[2],'w'))" "$WT/.claude/_pristine.json" "$WT/ft/.claude/baseline.config.json"
+( cd "$TMP/ft" && git init -q && printf 'a = 0\n' > t.py && git add t.py \
+  && git -c user.email=t@example.com -c user.name=t -c commit.gpgsign=false -c core.hooksPath= commit -qm add ) </dev/null
+ft_lines() { printf 'a = 0\n' > "$TMP/ft/t.py"; for (( i = 1; i <= $1; i++ )); do echo "b$i = $i" >> "$TMP/ft/t.py"; done; }
+ft_lines 7
+run_out "fix-tags, 7 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
+err_has "fix-tags counts the lines it leaves out" "(2 more untagged lines omitted)"
+err_has "fix-tags states its exemptions" "and unindented imports."
+ft_lines 6
+run_out "fix-tags, 6 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
+err_has "fix-tags counts a single line left out" "(1 more untagged lines omitted)"
+ft_lines 5
+run_out "fix-tags, 5 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
+err_has "fix-tags shows all five" "+b5 = 5"
+err_lacks "fix-tags leaves nothing out of five" "omitted"
+rm -rf "$TMP/ft"
+
 echo "== a managed deployment takes posture and code-running switches from managed.config.json (H2) =="
 # A copy of the SOURCE hook tree outside any install (no INSTALL_SCOPE marker) is what
 # managed settings run from <BASELINE_PREFIX>. Same project, same repo config: the

@@ -1958,8 +1958,8 @@ def _long_continuation_chain():
 # rule itself is deliberately retired, under review.
 #
 # One row per reason-producing SITE in the matcher, not per rule family: several sites
-# share one reason string (five produce "package installation requires explicit
-# approval"; -c remote.<name>.mirror and --mirror produce the same mirror reason), so a
+# share one reason string (five produce the "package installation"
+# reason; -c remote.<name>.mirror and --mirror produce the same mirror reason), so a
 # string-level check cannot tell a disabled site from its sibling. The first 15 rows
 # are the original blocklist.
 MUST_BLOCK = [
