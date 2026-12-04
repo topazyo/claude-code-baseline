@@ -82,13 +82,14 @@ for FILE in "${CHANGED[@]}"; do
     | grep -Ev '^\+[[:space:]]*(#|//|--|$)' \
     | grep -Ev '^\+(import |from |require |source |use )' \
     | grep -Ev "^\+[[:space:]]*(\"\"\"|''')" \
-    | grep -Ev '^\+[[:space:]]*$' \
-    | head -5 || true)"
+    | grep -Ev '^\+[[:space:]]*$' || true)"
 
   if [[ -n "$UNTAGGED" ]]; then
     echo "⚠️  [fix-tags] Untagged changed lines in $FILE:" >&2
-    echo "$UNTAGGED" | head -5 >&2
-    echo "   Add a '$MARKER <id>' tag to each changed line." >&2
+    head -n 5 <<< "$UNTAGGED" >&2
+    TOTAL=$(( $(wc -l <<< "$UNTAGGED") ))
+    if (( TOTAL > 5 )); then echo "… ($((TOTAL - 5)) more untagged lines omitted)" >&2; fi
+    echo "   Add a '$MARKER <id>' tag to each of them." >&2
     VIOLATIONS=$((VIOLATIONS + 1))
   fi
 done
@@ -96,7 +97,7 @@ done
 if [[ $VIOLATIONS -gt 0 ]]; then
   echo "" >&2
   echo "❌ [fix-tags] $VIOLATIONS file(s) have untagged changes." >&2
-  echo "   All changed lines must carry a '$MARKER <id>' tag." >&2
+  echo "   Changed lines must carry a '$MARKER <id>' tag; blank, comment-only and import lines are exempt." >&2
   bcl_violation_exit; exit $?
 fi
 

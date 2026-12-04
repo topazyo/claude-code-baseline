@@ -1143,6 +1143,22 @@ err_has "failClosed is a human's to change" "only a human may set failClosed:fal
 run_out "an agent file -> 2" modules/scope-guard.sh 2 <<< "$(def_payload Write "$WT/.claude/agents/helper.md" content "x")"
 err_has "a protected path is a human's to edit" "A human has to make this edit; report the change you wanted."
 
+# fix-tags reports on the whole working diff, so it gets a repo of its own.
+mkdir -p "$TMP/ft/.claude"
+"$PY" -c "import json,sys;c=json.load(open(sys.argv[1]));c['modules']['fixTags']['enabled']=True;json.dump(c,open(sys.argv[2],'w'))" "$WT/.claude/_pristine.json" "$WT/ft/.claude/baseline.config.json"
+( cd "$TMP/ft" && git init -q && printf 'a = 0\n' > t.py && git add t.py \
+  && git -c user.email=t@example.com -c user.name=t -c commit.gpgsign=false -c core.hooksPath= commit -qm add ) </dev/null
+ft_lines() { printf 'a = 0\n' > "$TMP/ft/t.py"; for (( i = 1; i <= $1; i++ )); do echo "b$i = $i" >> "$TMP/ft/t.py"; done; }
+ft_lines 7
+run_out "fix-tags, 7 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
+err_has "fix-tags counts the lines it leaves out" "(2 more untagged lines omitted)"
+err_has "fix-tags states its exemptions" "blank, comment-only and import lines are exempt"
+ft_lines 5
+run_out "fix-tags, 5 untagged lines -> 2" modules/fix-tags.sh 2 "CLAUDE_PROJECT_DIR=$WT/ft" <<< "$(write_payload "$WT/ft/t.py")"
+err_has "fix-tags shows all five" "+b5 = 5"
+err_lacks "fix-tags leaves nothing out of five" "omitted"
+rm -rf "$TMP/ft"
+
 echo "== a managed deployment takes posture and code-running switches from managed.config.json (H2) =="
 # A copy of the SOURCE hook tree outside any install (no INSTALL_SCOPE marker) is what
 # managed settings run from <BASELINE_PREFIX>. Same project, same repo config: the
