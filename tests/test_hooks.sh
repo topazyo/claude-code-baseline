@@ -1140,6 +1140,9 @@ run_out "a missing module -> 2" dispatcher/post-write.sh 2 <<< "$(write_payload 
 H="$H0"; rm -rf "$TMP/h3"
 err_has "failClosed is a human's to change" "only a human may set failClosed:false"
 
+run_out "an agent file -> 2" modules/scope-guard.sh 2 <<< "$(def_payload Write "$WT/.claude/agents/helper.md" content "x")"
+err_has "a protected path is a human's to edit" "A human has to make this edit; report the change you wanted."
+
 echo "== a managed deployment takes posture and code-running switches from managed.config.json (H2) =="
 # A copy of the SOURCE hook tree outside any install (no INSTALL_SCOPE marker) is what
 # managed settings run from <BASELINE_PREFIX>. Same project, same repo config: the

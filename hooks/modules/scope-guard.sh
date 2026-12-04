@@ -100,7 +100,7 @@ fi
 case "$def_verdict" in
   no|nopath) ;;
   yes)
-    bcl_say "[scope-guard] REFUSED — ${def_real:-the target} is a path only a human may write (a subagent, skill or command definition, a hook script, a plugin, user settings, .claude.json, .mcp.json or the security-defaults rules). These can register hooks, MCP servers or pre-approved commands that no guard sees, so Claude may not write them: edit it yourself."
+    bcl_say "[scope-guard] REFUSED — ${def_real:-the target} is a path only a human may write (a subagent, skill or command definition, a hook script, a plugin, user settings, .claude.json, .mcp.json or the security-defaults rules). These can register hooks, MCP servers or pre-approved commands that no guard sees, so Claude may not write them. A human has to make this edit; report the change you wanted."
     bcl_violation_exit; rc=$?; [[ $rc -ne 0 ]] && exit $rc ;;
   unparsed)
     # No parser: the raw text, without case, with /, \ or \\ (JSON) as separators, a
