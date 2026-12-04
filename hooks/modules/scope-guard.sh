@@ -2,8 +2,10 @@
 # claude-code-baseline :: modules/scope-guard.sh
 #
 # PreToolUse module (matcher: Write|Edit). Flags edits to files outside the
-# declared scope of the active task. Scope is a newline-delimited list of file
-# paths (substring match) in a scope file the agent maintains per task.
+# declared scope of the active task. Scope is a list of files in a scope file the agent
+# maintains per task: one path per line, relative to the repo root, with forward slashes
+# and nothing else on the line. (An absolute path written as Claude Code sends it works
+# too.) The first line may be a title; it is shown in the refusal.
 #
 # Config (baseline.config.json):
 #   "modules": { "scopeGuard": {
@@ -154,8 +156,21 @@ case "$SCOPE_FILE" in /*|?:*) : ;; *) SCOPE_FILE="$(bcl_repo_root)/$SCOPE_FILE" 
 # No scope file => nothing declared => pass through silently.
 [[ -f "$SCOPE_FILE" ]] || exit 0
 
-# In scope => allow.
-grep -qF -- "$ABOUT_TO_EDIT" "$SCOPE_FILE" && exit 0
+# In scope => allow. Claude Code sends an absolute file_path and a scope file lists
+# repo-relative ones, so an entry matches either form, as a whole line. Never a substring
+# or a grep pattern: /etc/hosts is part of the entry deploy/etc/hosts, and a path holding
+# newlines is several patterns. bcl_repo_relative ignores case and turns \ into /, which is
+# right for a Windows path only; elsewhere the root is cut off exactly as written.
+ROOT="$(bcl_repo_root)"; ROOT="${ROOT%/}"; REL="$ABOUT_TO_EDIT"
+case "$ABOUT_TO_EDIT" in
+  [A-Za-z]:[/\\]*) REL="$(bcl_repo_relative "$ABOUT_TO_EDIT")" ;;
+  "$ROOT"/*) REL="${ABOUT_TO_EDIT#"$ROOT"/}" ;;
+esac
+while IFS= read -r line || [[ -n "$line" ]]; do
+  line="${line%$'\r'}"
+  [[ -n "$line" && -n "$REL" ]] || continue
+  [[ "$line" == "$ABOUT_TO_EDIT" || "${line#./}" == "$REL" ]] && exit 0
+done < "$SCOPE_FILE"
 
 ISSUE="$(head -1 "$SCOPE_FILE" 2>/dev/null || echo unknown)"
 bcl_say "" \

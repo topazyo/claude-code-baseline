@@ -177,7 +177,7 @@ printf '{"tool_name":"Bash","tool_input":{"command":"git status"}}' > "$P_BASH"
 printf 'x = 1\n' > "$WT/app.py"
 printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$WT/app.py" > "$P_WRITE"
 printf 'src/in-scope.py\n' > "$WT/.claude/active-issue-scope.txt"
-printf '{"tool_name":"Write","tool_input":{"file_path":"src/in-scope.py"}}' > "$P_SCOPE"
+printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$WT/src/in-scope.py" > "$P_SCOPE"
 printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$WT/.claude/agents/a.md" > "$P_DEF"
 printf '{"source":"project_settings","file_path":"%s"}' "$WT/.claude/settings.json" > "$P_CONFIG"
 
