@@ -1122,6 +1122,10 @@ echo "== a hook's message says what Claude may do about it =="
 run_out "npm install -> 2" guardrails/command-guard.sh 2 <<< "$(bash_payload 'npm install left-pad')"
 err_has "an install refusal gives the reason" "package installation (unvetted dependency, supply-chain risk)"
 err_lacks "an install refusal promises no approval" "approval"
+setcfg "c['enforcement']='warn'"
+run_out "npm install under warn -> 0" guardrails/command-guard.sh 0 <<< "$(bash_payload 'npm install left-pad')"
+notice_ok "the install reason reads correctly when the install was allowed" PreToolUse '"so it was allowed): package installation (unvetted dependency, supply-chain risk)" in m'
+resetcfg
 
 setcfg "c['modules']['securityDefaults']['enabled']=True"
 rm -f "$RULES"
