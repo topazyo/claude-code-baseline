@@ -990,6 +990,17 @@ def _d_paths(obj, acc, depth):
             _d_paths(v, acc, depth + 1)
 
 
+def bcl_path_breaks(obj):
+    """True unless every file_path is free of CR and LF. The hooks' own path value has
+    lost some of them, so it can read as another file's name."""
+    try:
+        acc = []
+        _d_paths(obj, acc, 0)
+        return any(chr(13) in p or chr(10) in p for p in acc)
+    except Exception:
+        return True
+
+
 def bcl_definition_verdict(obj, project, env=None, nt=_D_NT, link_names=None):
     """The verdict for a parsed payload (None when it did not parse)."""
     env = _d_os.environ if env is None else env
@@ -1034,7 +1045,8 @@ try:
     _d_v, _d_r = bcl_definition_verdict(_d_obj, os.path.dirname(os.path.dirname(CFG_PATH)))
 except Exception:
     _d_v, _d_r = "cannot", ""
-sys.stdout.buffer.write(("_BCL_PL_DEFINITION=" + q(_d_v) + "\n_BCL_PL_DEFREAL=" + q(_d_r) + "\n")
+sys.stdout.buffer.write(("_BCL_PL_DEFINITION=" + q(_d_v) + "\n_BCL_PL_DEFREAL=" + q(_d_r)
+                         + "\n_BCL_PL_DEFBREAKS=" + ("1" if bcl_path_breaks(_d_obj) else "0") + "\n")
                         .encode("utf-8", "backslashreplace"))
 DEFPATHPY
 
@@ -1049,7 +1061,8 @@ try:
     _d_v, _d_r = bcl_definition_verdict(_d_obj, _d_sys.argv[1])
 except Exception:
     _d_v, _d_r = "cannot", ""
-_d_sys.stdout.buffer.write((_d_v + "\n" + _d_r.replace("\n", " ") + "\n")
+_d_sys.stdout.buffer.write((_d_v + "\n" + _d_r.replace("\n", " ") + "\n"
+                            + ("1" if bcl_path_breaks(_d_obj) else "0") + "\n")
                            .encode("utf-8", "backslashreplace"))
 DEFPATHPY
 # <<< definition paths (scope-guard) <<<
@@ -1076,7 +1089,7 @@ bcl_prime() {
   # it ran before, and a fault in that code can fail only the hook that asked.
   if [[ "${2:-}" == definition ]]; then
     src+="$_BCL_DEFPATH_SRC$_BCL_DEFPATH_PRIME_TAIL"
-    unset -v _BCL_PL_DEFINITION _BCL_PL_DEFREAL
+    unset -v _BCL_PL_DEFINITION _BCL_PL_DEFREAL _BCL_PL_DEFBREAKS
   fi
 
   # Called, not substituted, so _BCL_PY lands in the caller's shell: every later

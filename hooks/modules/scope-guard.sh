@@ -76,12 +76,15 @@ fi
 # A Cygwin or MSYS Python is no interpreter to the hooks (see bcl_python), but unlike
 # none at all it means a Windows host whose paths nothing here can judge: fail closed on
 # every edit, as for an old Windows Python, rather than go inert.
+# def_breaks: 0 only when the path as sent is known to hold no CR or newline (used below).
+def_breaks=1
 if [[ "${_BCL_PRIME_STATE:-}" == posixwin ]] || { [[ "${_BCL_PRIME_STATE:-}" == nopy ]] && bcl_python_posixwin; }; then
   def_verdict=posixpython
   def_real=""
 elif [[ "${_BCL_PRIME_STATE:-}" == ok ]]; then
   def_verdict="${_BCL_PL_DEFINITION:-}"
   def_real="${_BCL_PL_DEFREAL:-}"
+  def_breaks="${_BCL_PL_DEFBREAKS:-1}"
 elif [[ -n "${_BCL_PY:-}" ]]; then
   def_root="${CLAUDE_PROJECT_DIR:-}"
   [[ -z "$def_root" ]] && def_root="$(bcl_repo_root)"
@@ -92,6 +95,7 @@ elif [[ -n "${_BCL_PY:-}" ]]; then
   if [[ "$def_out" == *$'\n'* ]]; then
     def_real="${def_out#*$'\n'}"
     def_real="${def_real%%$'\n'*}"
+    def_breaks="${def_out##*$'\n'}"
   fi
 else
   def_verdict=unparsed
@@ -168,7 +172,7 @@ case "$ABOUT_TO_EDIT" in
 esac
 while IFS= read -r line || [[ -n "$line" ]]; do
   line="${line%$'\r'}"
-  [[ -n "$line" && -n "$REL" ]] || continue
+  [[ -n "$line" && -n "$REL" && "$def_breaks" == 0 ]] || continue
   [[ "$line" == "$ABOUT_TO_EDIT" || "${line#./}" == "$REL" ]] && exit 0
 done < "$SCOPE_FILE"
 
@@ -178,6 +182,7 @@ bcl_say "" \
   "   File: $ABOUT_TO_EDIT" \
   "   Declared scope file: $SCOPE_FILE" \
   "   If this is a genuine scope expansion, stop and report it."
+[[ "$def_breaks" == 0 ]] || bcl_say "   Note: the path as sent holds a line break (or could not be checked for one), so it matches no listed file."
 
 if [[ "$(bcl_posture)" == "block" ]]; then
   exit 2

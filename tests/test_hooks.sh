@@ -1103,6 +1103,12 @@ printf 'deploy/etc/hosts\n' > "$SF"
 not_in_scope "a path that is only part of an entry"     "/etc/hosts"
 printf 'src/in-scope.py\n\n' > "$SF"
 not_in_scope "the repo root against a blank line"       "$WT/"
+# The hook's path value has lost every CR and any trailing newline, so each of these reads
+# as the listed file. In JSON, \n and \r are the characters.
+not_in_scope "a listed name and a trailing newline"     "$WT"'/src/in-scope.py\n'
+err_has "scope: a line break in the path is named" "the path as sent holds a line break"
+not_in_scope "a listed name with a CR inside"           "$WT"'/sr\rc/in-scope.py'
+in_scope     "the listed file itself"                   "$WT/src/in-scope.py"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     # What Claude Code sends on Windows: backslashes, doubled in JSON.
