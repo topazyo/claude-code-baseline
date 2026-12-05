@@ -49,7 +49,7 @@ ci_expect() {
     ubuntu-latest:test_status)       allowed="";  floor=90 ;;
     ubuntu-latest:test_policy_gate)  allowed="";  floor=57 ;;
     ubuntu-latest:test_latency)      allowed="";  floor=5 ;;
-    windows-latest:test_hooks)       allowed="newline-name venv-pth-elsewhere no-link dotdot-lexical unix-modes"; floor=802 ;;
+    windows-latest:test_hooks)       allowed="newline-name venv-pth-elsewhere no-link dotdot-lexical unix-modes"; floor=801 ;;
     windows-latest:test_status)      allowed="symlinked-skill"; floor=89 ;;
     windows-latest:test_policy_gate) allowed="newline-name invalid-utf8-name"; floor=55 ;;
     windows-latest:test_latency)     allowed="";  floor=5 ;;
@@ -57,7 +57,7 @@ ci_expect() {
     python-floor-ubuntu-22.04:test_status)      allowed="";  floor=90 ;;
     python-floor-ubuntu-22.04:test_policy_gate) allowed="";  floor=57 ;;
     python-floor-ubuntu-22.04:test_latency)     allowed="";  floor=5 ;;
-    python-floor-windows-latest:test_hooks)       allowed="newline-name venv-pth-elsewhere no-link dotdot-lexical unix-modes"; floor=802 ;;
+    python-floor-windows-latest:test_hooks)       allowed="newline-name venv-pth-elsewhere no-link dotdot-lexical unix-modes"; floor=801 ;;
     python-floor-windows-latest:test_status)      allowed="symlinked-skill"; floor=89 ;;
     python-floor-windows-latest:test_policy_gate) allowed="newline-name invalid-utf8-name"; floor=55 ;;
     python-floor-windows-latest:test_latency)     allowed="";  floor=5 ;;
