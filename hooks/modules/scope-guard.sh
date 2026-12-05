@@ -152,7 +152,8 @@ if bcl_payload_unparseable "$PAYLOAD"; then
 fi
 
 ABOUT_TO_EDIT="$(bcl_extract_value "$PAYLOAD" file_path)"
-[[ -z "$ABOUT_TO_EDIT" ]] && exit 0
+# Empty only because line breaks were removed is a path too; no file_path reads as 0.
+[[ -z "$ABOUT_TO_EDIT" && "$def_breaks" == 0 ]] && exit 0
 
 SCOPE_FILE="$(bcl_cfg modules.scopeGuard.scopeFile .claude/active-issue-scope.txt)"
 case "$SCOPE_FILE" in /*|?:*) : ;; *) SCOPE_FILE="$(bcl_repo_root)/$SCOPE_FILE" ;; esac

@@ -1109,6 +1109,11 @@ not_in_scope "a listed name and a trailing newline"     "$WT"'/src/in-scope.py\n
 err_has "scope: a line break in the path is named" "the path as sent holds a line break"
 not_in_scope "a listed name with a CR inside"           "$WT"'/sr\rc/in-scope.py'
 in_scope     "the listed file itself"                   "$WT/src/in-scope.py"
+# A payload the prime cannot encode (a lone surrogate): the fallback run judges the path.
+lone_payload() { printf '{"tool_name":"Write","tool_input":{"file_path":"%s","content":"x \\%s"}}' "$1" ud800; }
+run_out "scope: a listed file, prime failed -> 0" modules/scope-guard.sh 0 <<< "$(lone_payload "$WT/src/in-scope.py")"
+run_out "scope: a listed name and a trailing newline, prime failed -> 2" modules/scope-guard.sh 2 <<< "$(lone_payload "$WT"'/src/in-scope.py\n')"
+err_has "scope: prime failed, refused for its scope" "NOT in declared scope"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     # What Claude Code sends on Windows: backslashes, doubled in JSON.
@@ -1118,6 +1123,7 @@ case "$(uname -s)" in
   Linux)
     # Case and backslashes are part of a file's name here, so these are other files.
     not_in_scope "another folder, same letters in capitals (Linux)" "$(printf '%s' "$WT" | tr 'a-z' 'A-Z')/src/in-scope.py"
+    not_in_scope "a name that is only a line break (Linux)" '\n'
     not_in_scope "a file named with a backslash (Linux)" "$WT"'/src\\in-scope.py' ;;
 esac
 printf 'src/in-scope.py\n' > "$SF"
