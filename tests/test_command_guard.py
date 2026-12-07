@@ -11221,9 +11221,10 @@ STRUCT_CASES += [
 # (_names_before_slash). A `(` is dropped in the split copy: a fail-closed over-read with the same verdict in
 # every case measured. Bounds: more than 64 cuts in one word, or 64 copies over one command, is refused; glued
 # runner names have their own cap of 32. Readings are added, none rewritten. Rows: "class" rows were allowed on
-# main f6a66da (a harmless twin ran, or verdict-only for deletes); "pin" rows flip when one part of the change is
-# undone (an in-memory mutant); "limit" rows reach the two refusal sites; "fp" rows are fail-closed over-reads the
-# owner accepted (corpus 0). Placeholders as in 8bl, plus <TAB> and <U+XXXX>.
+# main f6a66da (a harmless twin ran, or verdict-only for deletes); "limit" rows sit at the caps' boundaries and
+# reach the refusal sites; "fp" rows are fail-closed over-reads the owner accepted (corpus 0). Every part of the
+# change, undone (an in-memory mutant), flips some row here or a unit check below; a "pin" row is added only for a
+# part no other row covers (none at present). Placeholders as in 8bl, plus <TAB> and <U+XXXX>.
 # Not covered (filed): 8cc, 8cd.
 _BLOCK8BZ = [  # (group, label, shell, reason, text)
     ('fp', 'three glued nested runners (as main for unglued)', 'bash', 'uninspectable command (inline scripts nested too deep to inspect (> 3 ',
