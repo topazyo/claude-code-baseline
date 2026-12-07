@@ -30,14 +30,14 @@ B, A = True, False  # block / allow
 #   * This is a non-shrink CORPUS floor, NOT a measured field false-positive RATE.
 #     A true field-FP rate is unmeasurable here (no telemetry => no command-traffic
 #     denominator), so any "%" would be theater. See tests/README.md.
-FP_FLOOR = 1733
+FP_FLOOR = 1752
 
 # Block-corpus floor: the same rule for the "block" fixtures in CASES + PS_CASES.
 # ONLY EVER INCREASE IT. A decrease means a block fixture was deleted — and deleting
 # the fixtures for a rule is exactly how a disabled rule would pass this suite — so
 # run() fails. It drifts low between releases by design; run() nudges a bump.
 # MUST_BLOCK and the reason-coverage check (below) back it up per rule site.
-BLOCK_FLOOR = 5640
+BLOCK_FLOOR = 5669
 
 CASES = [
     # --- 15 original blocklist entries (must still block) ---
@@ -11238,6 +11238,10 @@ _BLOCK8BZ = [  # (group, label, shell, reason, text)
      'cmd //c <DQ>start <BS><DQ><BS><DQ> /wait /d C:<BS>Users<BS>me<BS>AppData<BS>Local<BS>Programs<BS>Tool<BS>bin C:<BS>Users<BS>me<BS>AppData<BS>Local<BS>Programs<BS>Tool<BS>bin<BS>tool.exe /in C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>in.txt /out C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>out.txt /log C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>log.txt /cfg C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>cfg.txt /tmp C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>tmp.txt /map C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>map.txt<DQ>'),
     ('fp', 'start with six deep path arguments (decision (g))', 'powershell', 'uninspectable command (too many <BT>/<BT> in a cmd command to inspect (> 64)',
      'cmd /c <SQ>start <DQ><DQ> /wait /d C:<BS>Users<BS>me<BS>AppData<BS>Local<BS>Programs<BS>Tool<BS>bin C:<BS>Users<BS>me<BS>AppData<BS>Local<BS>Programs<BS>Tool<BS>bin<BS>tool.exe /in C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>in.txt /out C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>out.txt /log C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>log.txt /cfg C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>cfg.txt /tmp C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>tmp.txt /map C:<BS>Users<BS>me<BS>Documents<BS>Projects<BS>acme<BS>build<BS>out<BS>release<BS>logs<BS>map.txt<SQ>'),
+    ('fp', 'a tool in a directory named rm (decision (h))', 'bash', 'recursive force-delete of a root/cwd/home target (rm -rf)',
+     'cmd //c <SQ>C:<BS>proj<BS>rm<BS>tool.exe -rf .<SQ>'),
+    ('fp', 'a tool in a directory named rm (decision (h))', 'bash', 'recursive force-delete of a root/cwd/home target (rm -rf)',
+     'cmd //c <SQ>C:<BS>proj<BS>rm<BS>tool.exe -rf . & echo <DQ><SQ>'),
     ('fp', 'a script in a directory named like a runner (decision (h))', 'bash', 'PowerShell -EncodedCommand (uninspectable)',
      'cmd //c <SQ>C:<BS>tools<BS>pwsh<BS>deploy.cmd -e staging<SQ>'),
     ('fp', 'a script in a directory named like a runner (decision (h))', 'powershell', 'PowerShell -EncodedCommand (uninspectable)',
@@ -11246,6 +11250,12 @@ _BLOCK8BZ = [  # (group, label, shell, reason, text)
      'cmd //c <SQ>C:<BS>proj<BS>cmd<BS>deploy.exe /c %CONFIG%<SQ>'),
     ('fp', 'a script in a directory named like a runner (decision (h))', 'bash', 'PowerShell -EncodedCommand (uninspectable)',
      'cmd //c <SQ><DQ>C:<BS>Program Files<BS>tools<BS>pwsh<BS>deploy.cmd<DQ> -e staging<SQ>'),
+    ('limit', 'a cap<SQ>s boundary, refused: one word, 65 cuts', 'bash', 'uninspectable command (too many <BT>/<BT> in a cmd command to inspect (> 64)',
+     'cmd //c <SQ>x/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a<SQ>'),
+    ('limit', 'a cap<SQ>s boundary, refused: start: 32 + 33 cuts, 65 copies over one command', 'bash', 'uninspectable command (too many <BT>/<BT> in a cmd command to inspect (> 64)',
+     'cmd //c <SQ>start <DQ><DQ> /wait w/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a w/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a<SQ>'),
+    ('limit', 'a cap<SQ>s boundary, refused: 33 glued names', 'bash', 'uninspectable command (too many runner names in a cmd script to inspec',
+     'cmd //c <SQ>echo x & go vet ./cmd/p0 ./cmd/p1 ./cmd/p2 ./cmd/p3 ./cmd/p4 ./cmd/p5 ./cmd/p6 ./cmd/p7 ./cmd/p8 ./cmd/p9 ./cmd/p10 ./cmd/p11 ./cmd/p12 ./cmd/p13 ./cmd/p14 ./cmd/p15 ./cmd/p16 ./cmd/p17 ./cmd/p18 ./cmd/p19 ./cmd/p20 ./cmd/p21 ./cmd/p22 ./cmd/p23 ./cmd/p24 ./cmd/p25 ./cmd/p26 ./cmd/p27 ./cmd/p28 ./cmd/p29 ./cmd/p30 ./cmd/p31 ./cmd/p32<SQ>'),
     ('class', 'position or carrier', 'bash', 'forced git push is forbidden',
      'cmd //c <SQ>cmd/cgit push --force & echo <DQ><SQ>'),
     ('class', 'position or carrier', 'bash', 'forced git push is forbidden',
@@ -12486,6 +12496,54 @@ _BLOCK8BZ = [  # (group, label, shell, reason, text)
      'cmd //c <SQ>echo x,#y & cmd/cgit push --force<SQ>'),
     ('class', 'critic r4 probe', 'bash', 'forced git push is forbidden',
      'cmd //c <SQ>echo x=#y & cmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>cmd /ccmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>cmd/c cmd/c git push --force<SQ>'),
+    ('class', 'review_r1 probe', 'powershell', 'forced git push is forbidden',
+     'cmd /c <SQ>cmd/ccmd/cgit push --force & echo <DQ><SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'uninspectable command (inline scripts nested too deep to inspect (> 3 ',
+     'cmd //c <SQ>pwsh/c cmd /c cmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd.exe //c <SQ>CMD.EXE/Cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //s //c <SQ><DQ>cmd/cgit push --force<DQ><SQ>'),
+    ('class', 'review_r1 probe', 'powershell', 'forced git push is forbidden',
+     'cmd /c <SQ>cmd/kgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'powershell', 'forced git push is forbidden',
+     '& cmd.exe /c <DQ>cmd/v:on/cgit push --force<DQ>'),
+    ('class', 'review_r1 probe', 'powershell', 'PowerShell -EncodedCommand (uninspectable)',
+     'cmd /c <SQ>pwsh/ec ZwBpAHQAIABzAHQAYQB0AHUAcwA=<SQ>'),
+    ('class', 'review_r1 probe', 'powershell', 'forced git push is forbidden',
+     'cmd /c <SQ>cmd/q/cgit push --force & echo <DQ><SQ>'),
+    ('class', 'review_r1 probe', 'powershell', 'forced git push is forbidden',
+     'cmd /c <SQ><DQ>cmd<DQ>/k git push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>cmd/e:on/f:off/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>cmd/u/a/x/y/c git push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'PowerShell -EncodedCommand (uninspectable)',
+     'cmd //c <SQ>pwsh/ec ZwBpAHQAIABzAHQAYQB0AHUAcwA=<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'PowerShell -EncodedCommand (uninspectable)',
+     'cmd //c <SQ>powershell/encodedcommand ZwBpAHQAIABzAHQAYQB0AHUAcwA=<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>for %i in (1) do @cmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>>nul 2>&1 cmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>if /i a==a cmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>if not exist x call cmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>start /b /wait <DQ>t<DQ> cmd/cgit push --force<SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>env/x=1 git push --force & echo <DQ><SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>cmd/kgit push --force & echo <DQ><SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'forced git push is forbidden',
+     'cmd //c <SQ>echo x & cmd/v:on/cgit push --force & echo <DQ><SQ>'),
+    ('class', 'review_r1 probe', 'bash', 'PowerShell -EncodedCommand (uninspectable)',
+     'cmd //c <SQ>pwsh/ec ZwBpAHQAIABzAHQAYQB0AHUAcwA= & echo <DQ><SQ>'),
     ('pin', 'M01 split: no copies', 'bash', 'uninspectable command (inline scripts nested too deep to inspect (> 3 ',
      'cmd //c <SQ>cmd/cecho hi & cmd/cecho hi & cmd/cecho hi & cmd/cecho hi<SQ>'),
     ('pin', 'M01 split: no copies', 'bash', 'uninspectable command (inline scripts nested too deep to inspect (> 3 ',
@@ -12524,6 +12582,16 @@ _BLOCK8BZ = [  # (group, label, shell, reason, text)
      'cmd //c <SQ>pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command pwsh/command x<SQ>'),
 ]
 _ALLOW8BZ = [  # (group, label, shell, text): allowed on main and here
+    ('limit', 'a cap<SQ>s boundary, allowed: one word, exactly 64 cuts (at the cap)', 'bash',
+     'cmd //c <SQ>x/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a<SQ>'),
+    ('limit', 'a cap<SQ>s boundary, allowed: start: two 32-cut words, 64 copies over one command (at the ', 'bash',
+     'cmd //c <SQ>start <DQ><DQ> /wait w/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a w/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a<SQ>'),
+    ('limit', 'a cap<SQ>s boundary, allowed: 32 glued names (at the cap)', 'bash',
+     'cmd //c <SQ>echo x & go vet ./cmd/p0 ./cmd/p1 ./cmd/p2 ./cmd/p3 ./cmd/p4 ./cmd/p5 ./cmd/p6 ./cmd/p7 ./cmd/p8 ./cmd/p9 ./cmd/p10 ./cmd/p11 ./cmd/p12 ./cmd/p13 ./cmd/p14 ./cmd/p15 ./cmd/p16 ./cmd/p17 ./cmd/p18 ./cmd/p19 ./cmd/p20 ./cmd/p21 ./cmd/p22 ./cmd/p23 ./cmd/p24 ./cmd/p25 ./cmd/p26 ./cmd/p27 ./cmd/p28 ./cmd/p29 ./cmd/p30 ./cmd/p31<SQ>'),
+    ('limit', 'a cap<SQ>s boundary, allowed: PS one word 64 cuts', 'powershell',
+     'cmd /c <SQ>x/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a<SQ>'),
+    ('limit', 'a cap<SQ>s boundary, allowed: PS 32 glued', 'powershell',
+     'cmd /c <SQ>echo x & go vet ./cmd/p0 ./cmd/p1 ./cmd/p2 ./cmd/p3 ./cmd/p4 ./cmd/p5 ./cmd/p6 ./cmd/p7 ./cmd/p8 ./cmd/p9 ./cmd/p10 ./cmd/p11 ./cmd/p12 ./cmd/p13 ./cmd/p14 ./cmd/p15 ./cmd/p16 ./cmd/p17 ./cmd/p18 ./cmd/p19 ./cmd/p20 ./cmd/p21 ./cmd/p22 ./cmd/p23 ./cmd/p24 ./cmd/p25 ./cmd/p26 ./cmd/p27 ./cmd/p28 ./cmd/p29 ./cmd/p30 ./cmd/p31<SQ>'),
     ('pin', 'M07 cap64: back to 16', 'bash',
      'cmd //c <SQ>C:<BS>d0<BS>d1<BS>d2<BS>d3<BS>d4<BS>d5<BS>d6<BS>d7<BS>d8<BS>d9<BS>d10<BS>d11<BS>d12<BS>d13<BS>d14<BS>d15<BS>tool.exe build<SQ>'),
     ('pin', 'M07 cap64: back to 16', 'bash',
@@ -12942,6 +13010,34 @@ _ALLOW8BZ = [  # (group, label, shell, text): allowed on main and here
      'cmd /c <SQ><DQ>C:<BS>Program Files<BS>Git<BS>cmd<BS>git.exe<DQ> status<SQ>'),
     ('benign', 'critic r4 control', 'powershell',
      'cmd /c <SQ><DQ>C:<BS>Program Files<BS>Git<BS>cmd<BS>git.exe<DQ> log -1 /c<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ><DQ>C:<BS>Program Files<BS>PowerShell<BS>7<BS>pwsh.exe<DQ> -ExecutionPolicy Bypass -File build.ps1<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>C:<BS>PROGRA~1<BS>PowerShell<BS>7<BS>pwsh.exe -ep bypass -f build.ps1<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ><DQ>C:<BS>Program Files<BS>PowerShell<BS>7<BS>pwsh.exe<DQ> -ex bypass -file build.ps1 & echo <DQ><SQ>'),
+    ('benign', 'review_r1 control', 'powershell',
+     'cmd /c <SQ><DQ>C:<BS>Program Files<BS>PowerShell<BS>7<BS>pwsh.exe<DQ> -ExecutionPolicy Bypass -File build.ps1<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>C:<BS>tools<BS>cmd<BS>cleanup.exe --dir C:<BS><SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>tools<BS>cmd<BS>runner.exe --force push<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>go run ./cmd/cli --push --force & echo done<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>npx tsc -p ./src/cmd/config.json & echo <DQ><SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>scripts<BS>pwsh<BS>build.cmd -Configuration Release<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>call C:<BS>a<BS>b<BS>c<BS>d<BS>e<BS>f<BS>g<BS>h<BS>i<BS>j<BS>k<BS>l<BS>tool.exe x & call C:<BS>a<BS>b<BS>c<BS>d<BS>e<BS>f<BS>g<BS>h<BS>i<BS>j<BS>k<BS>l<BS>tool.exe y<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>if exist C:<BS>a<BS>b<BS>c<BS>d<BS>e<BS>f<BS>g<BS>h<BS>i<BS>j<BS>k<BS>l<BS>m<BS>n<BS>o<BS>p<BS>q<BS>r<BS>s<BS>t<BS>u<BS>v<BS>w<BS>x<BS>y<BS>z<BS>aa<BS>bb<BS>cc<BS>dd<BS>ee<BS>ff<BS>f.txt C:<BS>a<BS>b<BS>c<BS>d<BS>e<BS>f<BS>g<BS>h<BS>i<BS>j<BS>k<BS>l<BS>m<BS>n<BS>o<BS>p<BS>q<BS>r<BS>s<BS>t<BS>u<BS>v<BS>w<BS>x<BS>y<BS>z<BS>aa<BS>bb<BS>cc<BS>dd<BS>ee<BS>ff<BS>tool.exe x<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>C:<BS>proj<BS>git<BS>setup.exe push --force<SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>tools<BS>rd<BS>clean.exe /s /q C:<BS><SQ>'),
+    ('benign', 'review_r1 control', 'bash',
+     'cmd //c <SQ>pwsh/noprofile/noninteractive/c git push --force<SQ>'),
 ]
 
 
@@ -12973,7 +13069,24 @@ PS_CASES += [(f"8bz cmd name ends at / or ( (powershell): {g}: {lb}", _t8bz(t), 
     for g, lb, sh, t in _ALLOW8BZ if sh == "powershell"]
 MUST_BLOCK += [(f"8bz cmd name ends at / or (: {g}: {lb}", _t8bz(t), sh, (), _t8bz(r))
                for g, lb, sh, r, t in _BLOCK8BZ if g != "fp"]
+def _raises8bz(call):
+    try:
+        call()
+    except Exception as exc:  # noqa: BLE001
+        return f"{type(exc).__name__}: {exc}"
+    return None
+
+
 STRUCT_CASES += [
+    # The per-word refusal on its own (the per-command cap would refuse the same text with the same reason).
+    ("8bz: _cmd_name_switch_copies: 65 cuts in one word refused, 64 not",
+     lambda: [_raises8bz(lambda w=w: m._cmd_name_switch_copies(m._Seg([w]), 0, w)) is not None
+              for w in ("x" + "/a" * 64, "x" + "/a" * 65)],
+     [False, True]),
+    # The accepted over-reads block for the reason recorded with them (MUST_BLOCK reads no fp row).
+    ("8bz: fp rows block for their recorded reason",
+     lambda: [m.evaluate(_t8bz(t), shell=sh)[0][:70] for g, lb, sh, r, t in _BLOCK8BZ if g == "fp"],
+     [_t8bz(r) for g, lb, sh, r, t in _BLOCK8BZ if g == "fp"]),
     # A cut is made after the first character only: a word opening with `/` or `(` names no program there.
     ("8bz: _cmd_name_switch_copies: no copy for a word opening with / or (",
      lambda: [len(m._cmd_name_switch_copies(m._Seg([w, "x"]), 0, w)) for w in ("/cgit", "(cmd", "cmd/c", "cmd(/c")],

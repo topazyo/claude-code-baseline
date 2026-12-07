@@ -3690,11 +3690,12 @@ def _cmd_prefix_variants(seg):
     after `call`, after `start`'s switches and title, and after an `if` condition. The
     walk also steps over wrappers and keywords as _shell_index does (cmd's `do` and
     `else` among them), so an `@` after `do` is reached. Tokens are already lowercased
-    (see _words_to_segments). Only a
-    position reached through one of cmd's prefixes gives a copy: the segment itself
-    covers the rest. Each state is visited once, so the walk is linear in the words; the
-    copies' words are charged to the runner budget (see _runner_segments), so a long run
-    of prefixes that would multiply them is refused rather than slow."""
+    (see _words_to_segments). A position reached through one of cmd's prefixes gives a
+    copy (the segment itself covers the rest); every position the walk visits, the segment's
+    own first word included, also gives the split copies of a word holding a `/` or `(`
+    (_cmd_name_switch_copies), at most _MAX_NAME_SWITCH_CUTS over the walk. Each state is
+    visited once; the copies' words are charged to the runner budget (see _runner_segments),
+    so a long run of prefixes that would multiply them is refused rather than slow."""
     out, seen, split, n, made = [], set(), set(), len(seg), 0
     work = [(0, None, False)]         # (index, its word with the @s removed, prefix read)
     while work:
