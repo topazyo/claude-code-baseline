@@ -452,6 +452,13 @@ _CMD_GROUP_OPEN_RE = re.compile(r"(?<!\S)\(")
 _RUNNER_WORDS = frozenset({"pwsh", "powershell", "cmd", "wsl", "env"})
 _CMD_WORD_PIECE_RE = re.compile(r"[^@(;,=<>|&'`]+")
 _MAX_RUNNER_SUFFIXES = 16
+_GLUED_RUNNERS = _RUNNER_WORDS - {"env"}
+# Cuts (a `/` or `(`) read as where cmd may end a program's name (_cmd_name_switch_copies), in one cmd command word
+# and over one cmd command: a real path in command position has far fewer, even with every `\` read as `/`.
+_MAX_NAME_SWITCH_CUTS = 64
+# Runner names glued to a `/` in one cmd no_ops text (_runner_suffixes): argument paths through a `cmd/` or
+# `pwsh/` directory (`go vet ./cmd/a ./cmd/b ...`) name one each, so they get their own, higher cap.
+_MAX_GLUED_RUNNER_SUFFIXES = 32
 # pwsh's statement and group punctuation (see _lenient_runner).
 _PS_STATEMENT_CUT_RE = re.compile(r"[;|&(){}]+")
 # What the bash readings take from a word that a no_ops reading keeps: _OP_CHARS and the group
@@ -491,6 +498,12 @@ def _env_runs_split(rest) -> bool:
     return _env_split(toks, 0) is not None or _env_split_loose(toks, 0) is not None
 
 
+def _names_before_slash(piece: str) -> set:
+    r"""The program names cmd may end at a `/` in piece: the basename of the text before each `/`
+    (`pwsh/c` -> pwsh, `.\cmd.exe/c` -> cmd). Linear: one split."""
+    return {_cmd_word(p) for p in piece.split("/")[:-1] if p}
+
+
 def _runner_suffixes(text: str, limit=None):
     """Each suffix of text that starts at a runner's name (_RUNNER_WORDS), except text itself. A
     name is a piece of a word, its `"` read away (cmd hands `pw""sh` on as pwsh), between cmd's
@@ -498,21 +511,27 @@ def _runner_suffixes(text: str, limit=None):
     behind a redirect or a delimiter counts (`<nul;pwsh`, `;pwsh`, `(pwsh`, `@pwsh`, `('pwsh`). env
     counts only with -S after it (its other runs name a runner word of their own). More than limit
     names refuses, before the rest are built."""
-    words, out = text.split(), []
+    words, out, glued = text.split(), [], 0
     whole = " ".join(words)
     for i, w in enumerate(words):
         bare = _cmd_bare(w)
         for m in _CMD_WORD_PIECE_RE.finditer(bare):
-            name = _cmd_word(m.group().lower())
-            if name not in _RUNNER_WORDS:
+            piece = m.group().lower()
+            name = _cmd_word(piece)
+            # cmd ends a program's name at a `/` (`pwsh/c ...`, see _cmd_name_switch_copies): the piece
+            # also names a runner when the text before one of its `/` does (not env: -S is its own word).
+            plain = name in _RUNNER_WORDS
+            if not plain and not _GLUED_RUNNERS & _names_before_slash(piece):
                 continue
             if name == "env" and not _env_runs_split(words[i + 1:]):
                 continue
             suffix = " ".join([bare[m.start():]] + words[i + 1:])
             if suffix != whole:   # the text itself is read already (`"pwsh ..."` is not it)
                 out.append(suffix)
-                if limit is not None and len(out) > limit:
-                    raise _Uninspectable(f"too many runner names in a cmd script to inspect (> {limit})")
+                glued += not plain
+                if limit is not None and (len(out) - glued > limit or glued > _MAX_GLUED_RUNNER_SUFFIXES):
+                    over = limit if len(out) - glued > limit else _MAX_GLUED_RUNNER_SUFFIXES
+                    raise _Uninspectable(f"too many runner names in a cmd script to inspect (> {over})")
     return out
 
 
@@ -3676,7 +3695,7 @@ def _cmd_prefix_variants(seg):
     covers the rest. Each state is visited once, so the walk is linear in the words; the
     copies' words are charged to the runner budget (see _runner_segments), so a long run
     of prefixes that would multiply them is refused rather than slow."""
-    out, seen, n = [], set(), len(seg)
+    out, seen, split, n, made = [], set(), set(), len(seg), 0
     work = [(0, None, False)]         # (index, its word with the @s removed, prefix read)
     while work:
         state = work.pop()
@@ -3688,6 +3707,18 @@ def _cmd_prefix_variants(seg):
             continue
         t = seg[i] if word is None else word
         base = _cmd_word(t)
+        if not t.startswith("@") and (i, t) not in split:
+            # Before the branches below, which go by the word's LAST path part: a glued `pwsh/command`
+            # ends in a wrapper's name (`command`), `pwsh/exec` in `exec`, `pwsh/if` in `if`. Once per
+            # word at an index (it is visited with and without a prefix read).
+            split.add((i, t))
+            copies = _cmd_name_switch_copies(seg, i, t)
+            made += len(copies)
+            # Every walk word may make copies (a run of glued `pwsh/command` words would make one per
+            # word, each to the end): the same cap, over the whole command, keeps them linear.
+            if made > _MAX_NAME_SWITCH_CUTS:
+                raise _Uninspectable(f"too many `/` in a cmd command to inspect (> {_MAX_NAME_SWITCH_CUTS})")
+            out += copies
         if t.startswith("@"):                      # `@@x`: the state is visited again
             rest = t[1:]
             work.append((i, rest, True) if rest else (i + 1, None, True))
@@ -3704,6 +3735,42 @@ def _cmd_prefix_variants(seg):
             copy = _seg_suffix(seg, i, word)
             _RunnerBudget.charge(sum(len(w) + 1 for w in copy))
             out.append(copy)
+    return out
+
+
+def _cmd_name_switch_copies(seg, i, word):
+    r"""cmd ends an external program's name at the first `/` or `(` of its command word and hands the
+    program the rest from there on (`cmd/cgit ...` runs cmd with `/cgit ...`, `pwsh/c ...` pwsh with
+    `/c ...`, `rm/ -rf ...` rm with `/ -rf ...`, `cmd(/cgit ...` cmd with `(/cgit ...`): a copy of seg
+    from toks[i] on with word, the command word there, split there, for each `/` and `(` after its
+    first character. A copy split at a `(` drops it: an over-read that reads what cmd's own reading
+    runs in each case measured (cmd's switch scan finds `/c` behind it, 5.1 reads `( ... )` as a
+    group, a program such as rm takes `(` as one more argument).
+    Every one, because which is cmd's first is not known here: the bash reading drops a path's
+    `\` (`.\cmd.exe/c` reads `.cmd.exe/c`) and the delimiter reading turns it into a `/`
+    (`./cmd.exe/c`). Each copy only adds a reading. More than _MAX_NAME_SWITCH_CUTS of them
+    refuses; the copies are charged to the runner budget, as _cmd_prefix_variants's are."""
+    cuts = [k for k in range(1, len(word)) if word[k] in "/("]
+    if len(cuts) > _MAX_NAME_SWITCH_CUTS:
+        raise _Uninspectable(f"too many `/` in a cmd command to inspect (> {_MAX_NAME_SWITCH_CUTS})")
+    out = []
+    for k in cuts:
+        base = _seg_suffix(seg, i, word[:k])
+        # From a `/` on; after a `(`, without it (see above).
+        rest = word[k:] if word[k] == "/" else word[k + 1:]
+        ins = 1 if rest else 0
+        copy = _Seg([base[0]] + [rest] * ins + list(base[1:]))
+        copy.__dict__.update(vars(base))
+        copy.redirs = list(base.redirs)
+        # The inserted word (if any) is index 1: the indexes past the command word move up, and an
+        # expanding command word marks both its halves.
+        copy.expanding = frozenset(x for e in base.expanding
+                                   for x in (((0, 1) if ins else (0,)) if e == 0 else (e + ins,)))
+        if base.ps_qbracket is not None:
+            copy.ps_qbracket = tuple(e + (ins if e > 0 else 0) for e in base.ps_qbracket)
+        copy.empties = tuple(e + ins for e in base.empties)
+        _RunnerBudget.charge(sum(len(w) + 1 for w in copy))
+        out.append(copy)
     return out
 
 
